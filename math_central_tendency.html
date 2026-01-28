@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中三數學：集中趨勢終極挑戰 (Ver 4.1)</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #2980b9;
+            --correct: #27ae60;
+            --wrong: #c0392b;
+            --bg: #f0f3f6;
+            --panel: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--panel);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 95%;
+            max-width: 900px;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        /* Status & Badges */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: #ecf0f1;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .level-indicators {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .level-badge {
+            flex: 1;
+            padding: 12px;
+            background: #dfe6e9;
+            border-radius: 8px;
+            color: #b2bec3;
+            transition: all 0.3s;
+        }
+        .level-badge.active { background: var(--accent); color: white; transform: scale(1.02); box-shadow: 0 4px 10px rgba(41, 128, 185, 0.3); }
+        .level-badge.done { background: var(--correct); color: white; }
+
+        /* Question Area */
+        .question-area {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 25px;
+            min-height: 350px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .q-text { font-size: 1.3rem; margin-bottom: 20px; text-align: left; width: 100%; line-height: 1.6; }
+        .q-visual { width: 100%; overflow-x: auto; display: flex; justify-content: center; padding: 10px 0; }
+
+        /* Inputs */
+        #input-section { margin-top: 20px; }
+        input[type="number"] {
+            padding: 12px;
+            font-size: 1.5rem;
+            width: 150px;
+            text-align: center;
+            border: 3px solid #bdc3c7;
+            border-radius: 8px;
+            outline: none;
+        }
+        input[type="number"]:focus { border-color: var(--accent); }
+        
+        /* MC Buttons */
+        #mc-section { display: none; width: 100%; max-width: 700px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .mc-btn {
+            background: #fff;
+            border: 2px solid #bdc3c7;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--primary);
+        }
+        .mc-btn:hover { background: #ecf0f1; border-color: var(--accent); }
+        .mc-btn:active { transform: scale(0.98); }
+
+        .submit-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .submit-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* Tables & Graphs */
+        table.stats-table { border-collapse: collapse; font-size: 1.2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin: 0 auto; }
+        table.stats-table th { background: #34495e; color: white; padding: 10px 20px; border: 1px solid #2c3e50; }
+        table.stats-table td { border: 1px solid #bdc3c7; padding: 10px 20px; background: white; }
+        
+        table.stem-table { border-collapse: collapse; font-family: 'Courier New', monospace; font-size: 1.4rem; margin: 0 auto; }
+        table.stem-table td.stem { text-align: right; padding-right: 15px; border-right: 3px solid #2c3e50; font-weight: bold; width: 50px; }
+        table.stem-table td.leaves { text-align: left; padding-left: 15px; letter-spacing: 5px; }
+
+        .bar-container { display: flex; align-items: flex-end; height: 250px; border-bottom: 2px solid #2c3e50; border-left: 2px solid #2c3e50; padding: 0 20px; gap: 30px; margin: 0 auto;}
+        .bar-group { display: flex; flex-direction: column; align-items: center; width: 60px; }
+        .bar { width: 100%; background: var(--accent); position: relative; transition: height 0.5s; border-radius: 3px 3px 0 0; }
+        .bar-label { margin-top: 8px; font-weight: bold; }
+        .bar-val { position: absolute; top: -25px; width: 100%; text-align: center; font-size: 0.9rem; color: #555; }
+
+        svg { background: white; border: 1px solid #ccc; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .feedback { min-height: 40px; margin-top: 15px; font-weight: bold; font-size: 1.2rem; }
+        .correct { color: var(--correct); }
+        .wrong { color: var(--wrong); }
+
+        /* Start & End Screens */
+        #start-screen, #final-screen { padding: 40px; }
+        #game-interface { display: none; }
+        
+        .name-input {
+            padding: 15px;
+            font-size: 1.3rem;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            width: 250px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        button.big-btn {
+            background: linear-gradient(135deg, #2980b9, #3498db); color: white; border: none; padding: 15px 50px; font-size: 1.5rem;
+            border-radius: 50px; cursor: pointer; margin-top: 10px; box-shadow: 0 5px 15px rgba(41, 128, 185, 0.4);
+        }
+        button.big-btn:hover { transform: scale(1.02); }
+
+        .cert-box {
+            border: 5px double #f1c40f;
+            padding: 30px;
+            max-width: 500px;
+            margin: 0 auto;
+            background: #fff;
+            position: relative;
+        }
+        .cert-name {
+            font-size: 1.8rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #333;
+            display: inline-block;
+            padding: 0 20px 5px 20px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen">
+        <h1 style="color: var(--accent);">📊 集中趨勢終極挑戰</h1>
+        <div style="text-align: left; display: inline-block; max-width: 600px; background: #fff; padding: 20px; border-radius: 10px;">
+            <p><strong>挑戰規則：</strong></p>
+            <ul style="line-height: 1.8;">
+                <li><strong>三道關卡</strong>：平均數、中位數、眾數。</li>
+                <li><strong>計分</strong>：答對 +10 分，答錯若有分則 -10 分。</li>
+                <li><strong>累積頻數圖</strong>：請留意細密網格 (每小格 2 單位)。</li>
+            </ul>
+        </div>
+        <br><br>
+        <label for="student-name" style="font-size: 1.2rem; font-weight: bold;">請輸入姓名開始：</label>
+        <input type="text" id="student-name" class="name-input" placeholder="例如：陳大文 (3A)" onkeydown="if(event.key==='Enter') startGame()">
+        <button class="big-btn" onclick="startGame()">開始挑戰</button>
+    </div>
+
+    <div id="game-interface">
+        <div class="status-bar">
+            <span>👤 <span id="display-name-game"></span></span>
+            <span>⏱️ <span id="timer">00:00</span></span>
+            <span>分數：<span id="score" style="color:var(--accent); font-size:1.4rem;">0</span> / 100</span>
+        </div>
+
+        <div class="level-indicators">
+            <div id="badge-mean" class="level-badge active">1. 平均數</div>
+            <div id="badge-median" class="level-badge">2. 中位數</div>
+            <div id="badge-mode" class="level-badge">3. 眾數</div>
+        </div>
+
+        <div class="question-area">
+            <div id="q-text" class="q-text"></div>
+            <div id="q-visual" class="q-visual"></div>
+        </div>
+
+        <div id="input-section">
+            <input type="number" id="user-input" placeholder="輸入答案" step="0.5" onkeydown="if(event.key==='Enter') submitAnswer()">
+            <button id="btn-submit-num" class="submit-btn" onclick="submitAnswer()">提交</button>
+        </div>
+
+        <div id="mc-section" style="display:none;"></div>
+
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="final-screen" style="display:none;">
+        <h1>🎉 挑戰成功！</h1>
+        <div class="cert-box">
+            <h2 style="margin-top:0; color:#e67e22;">成績確認單</h2>
+            
+            <p>姓名：</p>
+            <div class="cert-name" id="cert-name-display"></div>
+            <br><br>
+            
+            <p>📅 完成時間：<span id="end-time" style="font-weight:bold; color:var(--accent);"></span></p>
+            <p>⏱️ 總耗時：<span id="duration-time"></span></p>
+            <hr>
+            <div style="text-align: left; margin-left: 20%;">
+                <p>✅ 平均數關卡：<strong>通過</strong></p>
+                <p>✅ 中位數關卡：<strong>通過</strong></p>
+                <p>✅ 眾數關卡　：<strong>通過</strong></p>
+            </div>
+            <p style="text-align:right; font-size:0.8rem; color:#999; margin-top:20px;">Verification Code: <span id="verify-code"></span></p>
+        </div>
+        <p>請截圖此畫面提交功課。</p>
+    </div>
+</div>
+
+<script>
+    // --- 配置與狀態 ---
+    const state = {
+        studentName: "",
+        level: 'mean', 
+        score: 0,
+        startTime: 0,
+        timerInterval: null,
+        currentAns: null,
+        isProcessing: false
+    };
+
+    // 真實情境定義
+    const contexts = [
+        { topic: "測驗分數", label: "分數", unit: "分", min: 40, max: 98 },
+        { topic: "隊員身高", label: "身高", unit: "cm", min: 150, max: 190 },
+        { topic: "學生體重", label: "體重", unit: "kg", min: 40, max: 80 },
+        { topic: "每天喝水量", label: "杯數", unit: "杯", min: 2, max: 12 },
+        { topic: "每週運動", label: "時數", unit: "小時", min: 1, max: 14 },
+        { topic: "零用錢", label: "金額", unit: "元", min: 50, max: 150 }
+    ];
+
+    // --- 遊戲流程 ---
+
+    function startGame() {
+        // [修正] 寬鬆的姓名檢查
+        let nameInput = document.getElementById('student-name').value;
+        
+        // 如果為空，自動填入預設值，確保一定能開始
+        if (!nameInput || nameInput.trim() === "") {
+            nameInput = "同學";
+        }
+        
+        state.studentName = nameInput;
+        document.getElementById('display-name-game').innerText = nameInput;
+
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-interface').style.display = 'block';
+        
+        state.startTime = Date.now();
+        state.timerInterval = setInterval(() => {
+            let s = Math.floor((Date.now() - state.startTime)/1000);
+            document.getElementById('timer').innerText = 
+                `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
+        }, 1000);
+        state.level = 'mean';
+        state.score = 0;
+        updateUI();
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        state.isProcessing = false;
+        document.getElementById('btn-submit-num').disabled = false;
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('user-input').value = "";
+        
+        const ctx = contexts[Math.floor(Math.random()*contexts.length)];
+        
+        let types = ['discrete', 'table', 'stem', 'bar'];
+        if (state.level === 'median') types.push('curve'); 
+        let type = types[Math.floor(Math.random() * types.length)];
+        
+        // [保護機制] 數據生成加入 Retry 上限，防止無限循環
+        let retryCount = 0;
+        let qData = null;
+        while(retryCount < 20) {
+            qData = generateData(type, state.level, ctx);
+            if(qData) break;
+            retryCount++;
+        }
+        // 萬一真的很倒霉生成失敗，強制使用一個簡單的 fallback 數據
+        if (!qData) {
+             // Fallback
+             type = 'discrete';
+             qData = { type: 'discrete', data: [10, 10, 20], displayData: [10, 10, 20], answer: (state.level==='mode'?[10]:(state.level==='mean'?13.33:10)), rawAnswer: (state.level==='mode'?[10]:10) };
+             if(state.level === 'mean') qData.answer = 40/3; // Just in case, but mean logic usually safe
+        }
+        
+        state.currentAns = qData.answer;
+
+        renderQuestion(state.level, type, ctx, qData);
+        
+        if (state.level === 'mode') {
+            document.getElementById('input-section').style.display = 'none';
+            document.getElementById('mc-section').style.display = 'grid';
+            generateMCOptions(qData.rawAnswer, qData.answer, ctx);
+        } else {
+            document.getElementById('input-section').style.display = 'block';
+            document.getElementById('mc-section').style.display = 'none';
+            document.getElementById('user-input').focus();
+        }
+    }
+
+    // --- 數據生成 ---
+    function calculateRealModes(arr) {
+        let counts = {};
+        let maxFreq = 0;
+        arr.forEach(x => {
+            counts[x] = (counts[x] || 0) + 1;
+            if (counts[x] > maxFreq) maxFreq = counts[x];
+        });
+        if (maxFreq === 1) return [];
+        let modes = [];
+        for (let k in counts) if (counts[k] === maxFreq) modes.push(Number(k));
+        return modes.sort((a,b) => a-b);
+    }
+
+    function generateData(type, level, ctx) {
+        try {
+            let data = [];
+            let answer = 0;
+            let displayData = {}; 
+            
+            let n = Math.floor(Math.random() * 4) + 5; 
+            if (type === 'table' || type === 'bar') n = Math.floor(Math.random() * 3) + 6; 
+            if (type === 'curve') n = 40; 
+
+            const randomVal = () => Math.floor(Math.random() * (ctx.max - ctx.min + 1)) + ctx.min;
+
+            if (level === 'mean') {
+                let sum = 0;
+                for(let i=0; i<n-1; i++) {
+                    let v = randomVal();
+                    data.push(v);
+                    sum+=v;
+                }
+                let targetMean = Math.round(sum/(n-1)); 
+                if(targetMean < ctx.min) targetMean = ctx.min + 2;
+                if(targetMean > ctx.max) targetMean = ctx.max - 2;
+                let desiredSum = targetMean * n;
+                let last = desiredSum - sum;
+                if (last < ctx.min || last > ctx.max) return null; // Return null to trigger retry loop
+                data.push(last);
+                answer = targetMean;
+
+            } else if (level === 'median') {
+                if (type === 'curve') {
+                    answer = randomVal(); 
+                } else {
+                    for(let i=0; i<n; i++) data.push(randomVal());
+                    data.sort((a,b)=>a-b);
+                    let mid = Math.floor(n/2);
+                    if (n%2!==0) answer = data[mid];
+                    else answer = (data[mid-1]+data[mid])/2;
+                }
+
+            } else if (level === 'mode') {
+                let targetType = Math.random(); 
+                data = [];
+                if (targetType < 0.25) { 
+                     let start = ctx.min + Math.floor(Math.random()*5);
+                     for(let i=0; i<n; i++) data.push(start+i);
+                } else if (targetType < 0.65) { 
+                    let m = randomVal();
+                    data.push(m, m); 
+                    while(data.length < n) data.push(randomVal());
+                } else { 
+                    let m1 = randomVal();
+                    let m2 = m1 + 2;
+                    if(m2 > ctx.max) m2 = m1 - 2;
+                    data.push(m1, m1, m2, m2);
+                    while(data.length < n) data.push(randomVal());
+                }
+
+                let realModes = calculateRealModes(data);
+                let valid = false;
+                if (targetType < 0.25 && realModes.length === 0) valid = true;
+                else if (targetType >= 0.25 && targetType < 0.65 && realModes.length === 1) valid = true;
+                else if (targetType >= 0.65 && realModes.length === 2) valid = true;
+                if (!valid) return null; // Trigger retry
+
+                answer = realModes;
+                if(type !== 'curve') data.sort(() => Math.random() - 0.5);
+            }
+
+            if (type === 'discrete') displayData = data;
+            else if (type === 'table' || type === 'bar') {
+                let freqs = {};
+                data.forEach(x => freqs[x] = (freqs[x]||0)+1);
+                displayData = freqs;
+            } else if (type === 'stem') {
+                let stems = {};
+                data.forEach(x => {
+                    let s = Math.floor(x/10);
+                    let l = x%10;
+                    if(!stems[s]) stems[s]=[];
+                    stems[s].push(l);
+                });
+                Object.keys(stems).forEach(k => stems[k].sort());
+                displayData = stems;
+            }
+
+            return { type, data, displayData, answer: answer, rawAnswer: answer };
+        } catch(e) {
+            return null;
+        }
+    }
+
+    // --- 渲染 (細密網格) ---
+    function renderQuestion(level, type, ctx, qData) {
+        let topicText = level === 'mean' ? "平均數" : (level === 'median' ? "中位數" : "眾數");
+        let htmlText = `以下顯示了某組${ctx.topic}的數據。求${topicText}。`;
+        let htmlVisual = '';
+
+        if (type === 'discrete') {
+            htmlVisual = `<div style="font-size:1.8rem; letter-spacing:3px; padding:20px; line-height:1.5; text-align:center;">${qData.data.join(', ')}</div>`;
+        } 
+        else if (type === 'table') {
+            let freqs = qData.displayData;
+            let sortedKeys = Object.keys(freqs).sort((a,b)=>Number(a)-Number(b));
+            htmlVisual = `<table class="stats-table"><tr><th>${ctx.label} (x)</th>`;
+            sortedKeys.forEach(k => htmlVisual += `<td>${k}</td>`);
+            htmlVisual += `</tr><tr><th>頻數 (f)</th>`;
+            sortedKeys.forEach(k => htmlVisual += `<td>${freqs[k]}</td>`);
+            htmlVisual += `</tr></table>`;
+        } 
+        else if (type === 'stem') {
+            htmlText += ` <span style="font-size:0.9rem; color:#666;">(幹: 10${ctx.unit} | 葉: 1${ctx.unit})</span>`;
+            htmlVisual = `<table class="stem-table">`;
+            Object.keys(qData.displayData).sort().forEach(s => {
+                htmlVisual += `<tr><td class="stem">${s}</td><td class="leaves">${qData.displayData[s].join(' ')}</td></tr>`;
+            });
+            htmlVisual += `</table>`;
+        } 
+        else if (type === 'bar') {
+            let freqs = qData.displayData;
+            let sortedKeys = Object.keys(freqs).sort((a,b)=>Number(a)-Number(b));
+            let maxFreq = Math.max(...Object.values(freqs));
+            htmlVisual = `<div class="bar-container">`;
+            sortedKeys.forEach(k => {
+                let h = (freqs[k] / maxFreq) * 200; 
+                if(h < 20) h = 20; 
+                htmlVisual += `<div class="bar-group">
+                    <div class="bar" style="height:${h}px;"><div class="bar-val">${freqs[k]}</div></div>
+                    <div class="bar-label">${k}</div>
+                </div>`;
+            });
+            htmlVisual += `</div>`;
+        } 
+        else if (type === 'curve') {
+            let ansX = qData.answer;
+            let w=500, h=350; 
+            
+            let rangeWidth = 60; 
+            let xStart = Math.floor((ansX - rangeWidth/2)/10)*10;
+            let xEnd = xStart + rangeWidth;
+            let yMax = 45; 
+
+            const getX = (val) => 50 + ((val - xStart) / (xEnd - xStart)) * (w - 70);
+            const getY = (val) => h - 30 - (val / yMax) * (h - 50);
+
+            let minorGridPath = "";
+            let majorGridPath = "";
+
+            for (let x = xStart; x <= xEnd; x+=2) {
+                let px = getX(x);
+                if (x % 10 === 0) majorGridPath += `M ${px} ${getY(0)} L ${px} ${getY(40)} `;
+                else minorGridPath += `M ${px} ${getY(0)} L ${px} ${getY(40)} `;
+            }
+
+            for (let y = 0; y <= 40; y+=2) {
+                let py = getY(y);
+                if (y % 10 === 0) majorGridPath += `M ${getX(xStart)} ${py} L ${getX(xEnd)} ${py} `;
+                else minorGridPath += `M ${getX(xStart)} ${py} L ${getX(xEnd)} ${py} `;
+            }
+
+            let labels = "";
+            for (let x = xStart; x <= xEnd; x+=10) {
+                labels += `<text x="${getX(x)}" y="${h-10}" text-anchor="middle" font-size="12" fill="#333">${x}</text>`;
+            }
+            for (let y = 0; y <= 40; y+=10) {
+                labels += `<text x="40" y="${getY(y)+4}" text-anchor="end" font-size="12" fill="#333">${y}</text>`;
+            }
+
+            let p1 = {x: xStart, y: 0};
+            let p2 = {x: ansX - 10, y: 5}; 
+            let p3 = {x: ansX, y: 20};     
+            let p4 = {x: ansX + 10, y: 35}; 
+            let p5 = {x: xEnd, y: 40};
+
+            let curvePath = `M ${getX(p1.x)} ${getY(p1.y)} L ${getX(p2.x)} ${getY(p2.y)} L ${getX(p3.x)} ${getY(p3.y)} L ${getX(p4.x)} ${getY(p4.y)} L ${getX(p5.x)} ${getY(p5.y)}`;
+
+            htmlVisual = `<svg width="${w}" height="${h}">
+                <rect x="0" y="0" width="${w}" height="${h}" fill="white" />
+                <path d="${minorGridPath}" stroke="#f0f0f0" stroke-width="1" fill="none"/>
+                <path d="${majorGridPath}" stroke="#ccc" stroke-width="1.5" fill="none"/>
+                <line x1="${getX(xStart)}" y1="${getY(0)}" x2="${getX(xEnd)}" y2="${getY(0)}" stroke="black" stroke-width="2"/>
+                <line x1="${getX(xStart)}" y1="${getY(0)}" x2="${getX(xStart)}" y2="${getY(40)}" stroke="black" stroke-width="2"/>
+                ${labels}
+                <text x="${w-30}" y="${h-10}" font-size="12">${ctx.label}</text>
+                <text x="10" y="15" font-size="12">累積頻數</text>
+                <path d="${curvePath}" stroke="#2980b9" stroke-width="3" fill="none" stroke-linejoin="round"/>
+            </svg>
+            <p style="font-size:0.9rem; color:#e74c3c;">總數 = 40 (每小格代表 2 單位)</p>`;
+        }
+
+        document.getElementById('q-text').innerHTML = htmlText;
+        document.getElementById('q-visual').innerHTML = htmlVisual;
+    }
+
+    // --- MC & 提交 ---
+    function generateMCOptions(modes, modeAns, ctx) {
+        let container = document.getElementById('mc-section');
+        container.innerHTML = "";
+        let correctStr = modes.length === 0 ? "沒有眾數" : modes.join(" 及 ");
+        state.currentAns = correctStr; 
+        let opts = new Set([correctStr]);
+        while(opts.size < 4) {
+            let r = Math.random();
+            if (r < 0.25) opts.add("沒有眾數");
+            else if (r < 0.5) opts.add( (Math.floor(Math.random()*(ctx.max-ctx.min))+ctx.min).toString() );
+            else if (r < 0.75) {
+                let n1 = Math.floor(Math.random()*(ctx.max-ctx.min))+ctx.min;
+                opts.add(`${n1} 及 ${n1+1}`);
+            } else {
+                if(modes.length > 0) opts.add((modes[0]+1).toString());
+                else opts.add((ctx.min+5).toString());
+            }
+        }
+        Array.from(opts).sort(()=>Math.random()-0.5).forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'mc-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkMC(opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function submitAnswer() {
+        if(state.isProcessing) return;
+        let val = parseFloat(document.getElementById('user-input').value);
+        if(isNaN(val)) return;
+        processResult(val);
+    }
+    function checkMC(val) { if(!state.isProcessing) processResult(val); }
+
+    function processResult(userVal) {
+        state.isProcessing = true; 
+        document.getElementById('btn-submit-num').disabled = true; 
+        let isCorrect = (state.level === 'mode') ? (userVal === state.currentAns) : (Math.abs(userVal - state.currentAns) < 0.001);
+        let fb = document.getElementById('feedback');
+        if (isCorrect) {
+            state.score += 10;
+            fb.innerHTML = "<span class='correct'>答對了！ (+10)</span>";
+        } else {
+            if(state.score > 0) state.score -= 10;
+            fb.innerHTML = `<span class='wrong'>答錯了。正確答案是: ${state.currentAns}</span>`;
+        }
+        updateUI();
+        if (state.score >= 100) setTimeout(levelUp, 1500);
+        else setTimeout(nextQuestion, 2000); 
+    }
+
+    function levelUp() {
+        state.score = 0;
+        if(state.level === 'mean') {
+            state.level = 'median';
+            document.getElementById('badge-mean').classList.add('done');
+            alert("恭喜通過「平均數」！\n下一關：中位數");
+            updateUI();
+            nextQuestion();
+        } else if (state.level === 'median') {
+            state.level = 'mode';
+            document.getElementById('badge-median').classList.add('done');
+            alert("恭喜通過「中位數」！\n下一關：眾數");
+            updateUI();
+            nextQuestion();
+        } else {
+            document.getElementById('badge-mode').classList.add('done');
+            finishGame();
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('score').innerText = state.score;
+        ['mean', 'median', 'mode'].forEach(l => {
+            let el = document.getElementById(`badge-${l}`);
+            el.className = 'level-badge';
+            if(l === state.level) el.classList.add('active');
+        });
+    }
+
+    function finishGame() {
+        clearInterval(state.timerInterval);
+        document.getElementById('game-interface').style.display = 'none';
+        document.getElementById('final-screen').style.display = 'block';
+        
+        document.getElementById('cert-name-display').innerText = state.studentName;
+        
+        let now = new Date();
+        let dateStr = now.getFullYear() + "/" + 
+                      (now.getMonth()+1).toString().padStart(2, '0') + "/" + 
+                      now.getDate().toString().padStart(2, '0') + " " + 
+                      now.getHours().toString().padStart(2, '0') + ":" + 
+                      now.getMinutes().toString().padStart(2, '0') + ":" + 
+                      now.getSeconds().toString().padStart(2, '0');
+                      
+        document.getElementById('end-time').innerText = dateStr;
+        document.getElementById('duration-time').innerText = document.getElementById('timer').innerText;
+        document.getElementById('verify-code').innerText = Math.random().toString(36).substring(2,8).toUpperCase();
+    }
+</script>
+
+</body>
+</html>
